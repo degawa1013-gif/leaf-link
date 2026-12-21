@@ -102,13 +102,17 @@ function onNotify(ev) {
   if (waiter && buf.includes(waiter.until)) { const w = waiter; waiter = null; w.resolve(buf); }
 }
 
+function adopt(d) {
+  device = d;
+  device.addEventListener('gattserverdisconnected', () => { rxChar = txChar = null; });
+}
+
 async function connect() {
   if (rxChar && device && device.gatt.connected) return;
   if (!navigator.bluetooth) throw new Error('このブラウザは Bluetooth を使えない。Bluefy で開く');
   if (!device) {
-    device = await navigator.bluetooth.requestDevice({
-      filters: [{ services: [SVC] }, { namePrefix: 'OBD' }], optionalServices: [SVC] });
-    device.addEventListener('gattserverdisconnected', () => { rxChar = txChar = null; });
+    adopt(await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SVC] }, { namePrefix: 'OBD' }], optionalServices: [SVC] }));
   }
   const svc = await (await device.gatt.connect()).getPrimaryService(SVC);
   rxChar = await svc.getCharacteristic(RX);
@@ -227,6 +231,33 @@ async function readCar() {
 }
 
 $('read').addEventListener('click', readCar);
+
+// ?auto=1 で開かれたら（ショートカットの「CarPlay に接続したとき」から開く想定）、ボタンを押さずに 1 回読む。
+// 一度選んだアダプタを getDevices() で取り出す。選択画面（requestDevice）は利用者の操作が要るので、ここでは出さない。
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function autoRead() {
+  if (!navigator.bluetooth || !navigator.bluetooth.getDevices) {
+    status('自動では読めない（Bluefy で開く）。「車を読む」を押す', true);
+    return;
+  }
+  const list = await navigator.bluetooth.getDevices().catch(() => []);
+  const d = list.find(x => (x.name || '').startsWith('OBD')) || list[0];
+  if (!d) { status('最初の 1 回は「車を読む」を押してアダプタを選ぶ', true); return; }
+  adopt(d);
+  if (d.watchAdvertisements) {   // 再起動のあとは、広告を受けてからでないとつながらないことがある
+    try {
+      await Promise.race([
+        new Promise(r => { d.addEventListener('advertisementreceived', r, { once: true }); d.watchAdvertisements(); }),
+        sleep(5000)]);
+    } catch (e) { /* 対応していなければそのままつなぐ */ }
+  }
+  const dim = navigator.bluetooth.setScreenDimEnabled;
+  try { if (dim) navigator.bluetooth.setScreenDimEnabled(false); } catch (e) { /* Bluefy 以外 */ }
+  try { await readCar(); } finally {
+    try { if (dim && !$('auto').checked) navigator.bluetooth.setScreenDimEnabled(true); } catch (e) { /* 同上 */ }
+  }
+}
+if (new URLSearchParams(location.search).get('auto') === '1') autoRead();
 $('auto').addEventListener('change', () => {
   const on = $('auto').checked;
   clearInterval(timer);
