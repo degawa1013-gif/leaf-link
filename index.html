@@ -67,12 +67,19 @@
     <label>送信用の合言葉<input id="token" type="password" autocomplete="off" spellcheck="false"></label>
     <p class="note">最初に渡されたリンクで開けば自動で入る。どちらもこの iPhone にだけ保存する。</p>
   </details>
+  <details>
+    <summary>記録（うまくいかないとき）</summary>
+    <pre id="log" class="note" style="white-space:pre-wrap;font-size:0.78rem;margin:0.5rem 0"></pre>
+  </details>
   <p class="note">Bluefy で開く（Safari は Bluetooth を使えない）。車を ON にしてから読む。送るのは読み取りの要求だけで、ハンドル角はシフトが P で止まっているときだけ読む。PC など、ほかの機器がアダプタにつないでいるとつながらない。</p>
 </main>
 <script src="leaf_decode.js"></script>
 <script>
 'use strict';
-const SVC = 0xfff0, RX = 0xfff1, TX = 0xfff2;   // このアダプタの BLE（受信 FFF1・送信 FFF2）
+// このアダプタの BLE（受信 FFF1・送信 FFF2）。数値の 0xfff0 より、128 ビットの文字列のほうがブラウザを選ばない
+const SVC = '0000fff0-0000-1000-8000-00805f9b34fb';
+const RX = '0000fff1-0000-1000-8000-00805f9b34fb';
+const TX = '0000fff2-0000-1000-8000-00805f9b34fb';
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
 let device = null, rxChar = null, txChar = null, buf = '', waiter = null, target = null;
@@ -97,6 +104,21 @@ for (const [id, key] of Object.entries(SETTINGS)) {
 const hhmm = d => d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
 function status(text, err) { $('status').textContent = text; $('status').classList.toggle('err', !!err); }
 
+// うまくいかないときのための記録（最新 80 行）。どの段階で止まったかを画面で見られるようにする
+const logs = [];
+let stage = '';
+function log(msg) {
+  logs.push(`${new Date().toLocaleTimeString('ja-JP')} ${msg}`);
+  if (logs.length > 80) logs.shift();
+  $('log').textContent = logs.join('\n');
+}
+// Bluefy は番号だけのエラーを返すことがあるので、中身を全部書き出す
+function errText(e) {
+  if (e === null || e === undefined) return '不明';
+  if (typeof e !== 'object') return `${typeof e} ${String(e)}`;
+  return [e.name, e.message, e.code !== undefined ? `code ${e.code}` : ''].filter(Boolean).join(' / ') || String(e);
+}
+
 function onNotify(ev) {
   buf += dec.decode(ev.target.value);
   if (waiter && buf.includes(waiter.until)) { const w = waiter; waiter = null; w.resolve(buf); }
@@ -111,14 +133,23 @@ async function connect() {
   if (rxChar && device && device.gatt.connected) return;
   if (!navigator.bluetooth) throw new Error('このブラウザは Bluetooth を使えない。Bluefy で開く');
   if (!device) {
+    stage = '機器を選ぶ';
     adopt(await navigator.bluetooth.requestDevice({
-      filters: [{ services: [SVC] }, { namePrefix: 'OBD' }], optionalServices: [SVC] }));
+      filters: [{ namePrefix: 'OBD' }, { services: [SVC] }], optionalServices: [SVC] }));
+    log(`選んだ機器: ${device.name || '(名前なし)'}`);
   }
-  const svc = await (await device.gatt.connect()).getPrimaryService(SVC);
+  stage = 'つなぐ';
+  const server = await device.gatt.connect();
+  stage = 'サービス FFF0 を取る';
+  const svc = await server.getPrimaryService(SVC);
+  stage = '受信 FFF1 を取る';
   rxChar = await svc.getCharacteristic(RX);
+  stage = '送信 FFF2 を取る';
   txChar = await svc.getCharacteristic(TX);
+  stage = '受信を始める';
   await rxChar.startNotifications();
   rxChar.addEventListener('characteristicvaluechanged', onNotify);
+  log('つながった');
   target = null;
   trip = Math.floor(Date.now() / 60000);   // 1 回つないでいる間を 1 回の走行として集計する
 }
@@ -129,13 +160,29 @@ function send(cmd, ms = 6000, until = '>') {
     const w = { until, resolve };
     waiter = w;
     setTimeout(() => { if (waiter === w) { waiter = null; reject(new Error(cmd + ' に応答がない')); } }, ms);
-    const data = enc.encode(cmd + '\r');
-    (txChar.writeValueWithoutResponse ? txChar.writeValueWithoutResponse(data) : txChar.writeValue(data)).catch(reject);
-  }).then(text => text.split('>')[0].split(/[\r\n]+/).map(s => s.trim())
-    .filter(s => s && s !== 'ACT ALERT' && s !== 'LP ALERT'));
+    write(enc.encode(cmd + '\r')).catch(reject);
+  }).then(text => {
+    const lines = text.split('>')[0].split(/[\r\n]+/).map(s => s.trim())
+      .filter(s => s && s !== 'ACT ALERT' && s !== 'LP ALERT');
+    log(`${cmd} → ${lines.length} 行 ${(lines[0] || '').slice(0, 28)}`);
+    return lines;
+  });
+}
+
+// 応答なしの書き込みが使えなければ、応答ありの書き込みで送り直す（FFF2 はどちらにも対応している）
+let writeMode = 'without-response';
+async function write(data) {
+  if (writeMode === 'without-response' && txChar.writeValueWithoutResponse) {
+    try { return await txChar.writeValueWithoutResponse(data); } catch (e) {
+      log(`応答なしの書き込みに失敗（${errText(e)}）→ 応答ありに切り替える`);
+      writeMode = 'with-response';
+    }
+  }
+  return txChar.writeValueWithResponse ? txChar.writeValueWithResponse(data) : txChar.writeValue(data);
 }
 
 async function init() {
+  stage = 'アダプタを起こす';
   for (let i = 0; i < 3; i++) {   // 寝ていれば最初の文字で起き、約 1 秒後に起動メッセージだけが返る
     const lines = await send('ATE0', 5000).catch(() => []);
     if (lines.includes('OK')) break;
@@ -146,6 +193,7 @@ async function init() {
 
 async function ask(q) {
   if (!LeafDecode.READ_ONLY.test(q.req)) throw new Error('読み取り以外の要求は送らない');
+  stage = `要求 ${q.tx} ${q.req}`;
   if (target !== q.tx) {
     for (const c of ['ATSH' + q.tx, 'ATCRA' + q.rx, 'ATFCSH' + q.tx, 'ATFCSD300000', 'ATFCSM1']) await send(c);
     target = q.tx;
@@ -224,7 +272,8 @@ async function readCar() {
     status(`読み取り完了（${hhmm(last.at)}）`);
     await upload(r);
   } catch (e) {
-    status(e.message || String(e), true);
+    status(`失敗（${stage || '準備'}）: ${errText(e)}`, true);
+    log(`失敗（${stage || '準備'}）: ${errText(e)}`);
   } finally {
     busy = false; $('read').disabled = false;
   }
