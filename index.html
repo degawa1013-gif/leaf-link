@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>リーフ ⇄ Muse</title>
+<style>
+  :root {
+    --bg: #f4f5f2; --card: #ffffff; --ink: #1c1f1a; --sub: #5d6459; --line: #dfe3da;
+    --accent: #2f7d4f; --accent-ink: #ffffff; --warn: #b3541e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121411; --card: #1b1e1a; --ink: #e9ece5; --sub: #a3aa9e; --line: #2c312a;
+      --accent: #5cc184; --accent-ink: #0d1f14; --warn: #f0a070;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.55 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  }
+  main {
+    max-width: 34rem; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 1.25rem) 1rem calc(env(safe-area-inset-bottom, 0px) + 2rem);
+  }
+  h1 { font-size: 0.95rem; font-weight: 600; color: var(--sub); margin: 0 0 0.75rem; letter-spacing: 0.04em; }
+  .status { font-size: 1.35rem; font-weight: 700; margin: 0 0 1rem; min-height: 2.1em; }
+  .status.err { color: var(--warn); }
+  button {
+    font: inherit; border-radius: 0.8rem; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink); padding: 0.85rem 1rem; width: 100%;
+  }
+  button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 700; font-size: 1.15rem; padding: 1.05rem 1rem; }
+  button:disabled { opacity: 0.45; }
+  .row { display: flex; gap: 0.75rem; align-items: center; margin: 0.75rem 0; }
+  .toggle { display: flex; gap: 0.6rem; align-items: center; color: var(--sub); }
+  .toggle input { width: 1.3rem; height: 1.3rem; accent-color: var(--accent); }
+  dl {
+    display: grid; grid-template-columns: max-content 1fr; gap: 0.45rem 1rem;
+    background: var(--card); border: 1px solid var(--line); border-radius: 0.9rem; padding: 1rem; margin: 1rem 0;
+  }
+  dl:empty { display: none; }
+  dt { color: var(--sub); }
+  dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+  .note { color: var(--sub); font-size: 0.88rem; margin: 0.5rem 0; }
+  details { margin: 1.25rem 0 0.5rem; color: var(--sub); }
+  details input { width: 100%; font: inherit; padding: 0.6rem; margin-top: 0.4rem; border-radius: 0.6rem; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+  <h1>リーフ ⇄ Muse</h1>
+  <p id="status" class="status">「車を読む」を押す</p>
+  <button id="read" class="primary">車を読む</button>
+  <div class="row">
+    <label class="toggle"><input type="checkbox" id="auto"> 乗っている間、1分ごとに読む</label>
+  </div>
+  <dl id="values"></dl>
+  <p id="sent" class="note"></p>
+  <button id="copy" disabled>Muse に貼る文をコピー</button>
+  <details>
+    <summary>設定</summary>
+    <label>送り先（Apps Script の URL）<input id="gas" type="url" autocomplete="off" spellcheck="false"></label>
+    <label>送信用の合言葉<input id="token" type="password" autocomplete="off" spellcheck="false"></label>
+    <p class="note">最初に渡されたリンクで開けば自動で入る。どちらもこの iPhone にだけ保存する。</p>
+  </details>
+  <p class="note">Bluefy で開く（Safari は Bluetooth を使えない）。車を ON にしてから読む。送るのは読み取りの要求だけで、ハンドル角はシフトが P で止まっているときだけ読む。PC など、ほかの機器がアダプタにつないでいるとつながらない。</p>
+</main>
+<script src="leaf_decode.js"></script>
+<script>
+'use strict';
+const SVC = 0xfff0, RX = 0xfff1, TX = 0xfff2;   // このアダプタの BLE（受信 FFF1・送信 FFF2）
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder(), dec = new TextDecoder();
+let device = null, rxChar = null, txChar = null, buf = '', waiter = null, target = null;
+let busy = false, last = null, timer = null, trip = null;
+
+const SETTINGS = { gas: 'leaf-gas', token: 'leaf-upload' };   // 入力欄の id → 保存の名前
+try {   // 最初に渡すリンクの #gas=…&upload=… を保存して、アドレス欄からは消す（# 以降はサーバーに送られない）
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(h.get('gas') || '')) {
+    localStorage.setItem(SETTINGS.gas, h.get('gas'));
+  }
+  if (/^[A-Za-z0-9_-]{16,}$/.test(h.get('upload') || '')) localStorage.setItem(SETTINGS.token, h.get('upload'));
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  for (const [id, key] of Object.entries(SETTINGS)) $(id).value = localStorage.getItem(key) || '';
+} catch (e) { /* 保存できない環境では毎回入れる */ }
+for (const [id, key] of Object.entries(SETTINGS)) {
+  $(id).addEventListener('change', () => {
+    try { localStorage.setItem(key, $(id).value.trim()); } catch (e) { /* 同上 */ }
+  });
+}
+
+const hhmm = d => d.toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' });
+function status(text, err) { $('status').textContent = text; $('status').classList.toggle('err', !!err); }
+
+function onNotify(ev) {
+  buf += dec.decode(ev.target.value);
+  if (waiter && buf.includes(waiter.until)) { const w = waiter; waiter = null; w.resolve(buf); }
+}
+
+async function connect() {
+  if (rxChar && device && device.gatt.connected) return;
+  if (!navigator.bluetooth) throw new Error('このブラウザは Bluetooth を使えない。Bluefy で開く');
+  if (!device) {
+    device = await navigator.bluetooth.requestDevice({
+      filters: [{ services: [SVC] }, { namePrefix: 'OBD' }], optionalServices: [SVC] });
+    device.addEventListener('gattserverdisconnected', () => { rxChar = txChar = null; });
+  }
+  const svc = await (await device.gatt.connect()).getPrimaryService(SVC);
+  rxChar = await svc.getCharacteristic(RX);
+  txChar = await svc.getCharacteristic(TX);
+  await rxChar.startNotifications();
+  rxChar.addEventListener('characteristicvaluechanged', onNotify);
+  target = null;
+  trip = Math.floor(Date.now() / 60000);   // 1 回つないでいる間を 1 回の走行として集計する
+}
+
+function send(cmd, ms = 6000, until = '>') {
+  buf = '';
+  return new Promise((resolve, reject) => {
+    const w = { until, resolve };
+    waiter = w;
+    setTimeout(() => { if (waiter === w) { waiter = null; reject(new Error(cmd + ' に応答がない')); } }, ms);
+    const data = enc.encode(cmd + '\r');
+    (txChar.writeValueWithoutResponse ? txChar.writeValueWithoutResponse(data) : txChar.writeValue(data)).catch(reject);
+  }).then(text => text.split('>')[0].split(/[\r\n]+/).map(s => s.trim())
+    .filter(s => s && s !== 'ACT ALERT' && s !== 'LP ALERT'));
+}
+
+async function init() {
+  for (let i = 0; i < 3; i++) {   // 寝ていれば最初の文字で起き、約 1 秒後に起動メッセージだけが返る
+    const lines = await send('ATE0', 5000).catch(() => []);
+    if (lines.includes('OK')) break;
+  }
+  for (const c of ['ATH1', 'ATS1', 'ATCAF1']) await send(c);
+  target = null;
+}
+
+async function ask(q) {
+  if (!LeafDecode.READ_ONLY.test(q.req)) throw new Error('読み取り以外の要求は送らない');
+  if (target !== q.tx) {
+    for (const c of ['ATSH' + q.tx, 'ATCRA' + q.rx, 'ATFCSH' + q.tx, 'ATFCSD300000', 'ATFCSM1']) await send(c);
+    target = q.tx;
+  }
+  return LeafDecode.payload(q.req, await send(q.req, 6000), q.rx);
+}
+
+function show(r) {
+  const rows = [];
+  const add = (k, v) => { if (v !== undefined && v !== null && v !== '') rows.push([k, v]); };
+  add('残量', r.soc != null ? r.soc.toFixed(1) + '%' : null);
+  add('SOH', r.soh != null ? r.soh.toFixed(2) + '%' : null);
+  add('Hx / 容量', r.hx != null ? `${r.hx.toFixed(1)}% / ${r.ahr.toFixed(1)}Ah` : null);
+  if (r.bat_temps_c) for (const [k, v] of Object.entries(r.bat_temps_c)) add(`電池温度 ${k.slice(-1)}番`, v.toFixed(1) + '℃');
+  add('セル電圧の差', r.cells_mv ? `${r.cells_mv.spread}mV（${r.cells_mv.min}〜${r.cells_mv.max}）` : null);
+  add('12V', r.v12 != null ? `${r.v12.toFixed(2)}V` + (r.a12 != null ? ` / ${r.a12.toFixed(2)}A` : '') : null);
+  add('走行距離', r.odo_km != null ? r.odo_km.toLocaleString('ja-JP') + 'km' : null);
+  add('航続可能距離', r.range_km ? r.range_km + 'km' : null);
+  add('充電回数', r.qc_count != null ? `急速 ${r.qc_count} / 普通 ${r.ac_count}` : null);
+  add('シフト / 車速', r.shift ? `${r.shift} / ${(r.speed_kmh || 0).toFixed(0)}km/h` : null);
+  add('ハンドル角', r.steering_deg != null ? r.steering_deg.toFixed(1) + '°' : null);
+  const dl = $('values');
+  dl.replaceChildren();
+  for (const [k, v] of rows) {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd'); dd.textContent = v;
+    dl.append(dt, dd);
+  }
+}
+
+async function upload(r) {
+  const gas = ($('gas').value || '').trim();
+  const token = ($('token').value || '').trim();
+  if (!gas || !token) { $('sent').textContent = '送り先か合言葉が未設定なので、送っていない'; return; }
+  // text/plain にすると、ブラウザが事前確認（preflight）をせずに Apps Script へ送れる
+  const opts = { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ key: token, trip, data: r }) };
+  try {
+    const res = await fetch(gas, opts);
+    const j = await res.json().catch(() => ({}));
+    $('sent').textContent = j.ok ? `送った（${hhmm(new Date())}）` : `送れなかった（${j.error || res.status}）`;
+  } catch (e) {
+    try {   // 応答を読めない環境でも、送ることはできる
+      await fetch(gas, { ...opts, mode: 'no-cors' });
+      $('sent').textContent = `送った（届いたかは確認できない・${hhmm(new Date())}）`;
+    } catch (e2) {
+      $('sent').textContent = '送れなかった（ネットにつながっていない？）';
+    }
+  }
+}
+
+async function readCar() {
+  if (busy) return;
+  busy = true; $('read').disabled = true;
+  try {
+    status('つないでいる…');
+    await connect();
+    await init();
+    const got = {};
+    const all = LeafDecode.REQUESTS;
+    for (let i = 0; i < all.length; i++) {
+      status(`読んでいる… ${i + 1}/${all.length}`);
+      let p = await ask(all[i]);
+      for (let n = 0; all[i].req === '220E2E' && n < 2 && p && !p[0] && !p[1]; n++) p = await ask(all[i]);   // ときどき 0 が返る
+      got[all[i].req] = p;
+    }
+    let r = LeafDecode.decode(k => got[k] || null);
+    if (!Object.keys(r).length) throw new Error('車が応答しない。車を ON にしてから読む');
+    if (LeafDecode.parked(r)) {
+      got[LeafDecode.STEERING.req] = await ask(LeafDecode.STEERING);
+      r = LeafDecode.decode(k => got[k] || null);
+    }
+    last = { r, at: new Date() };
+    show(r);
+    $('copy').disabled = false;
+    status(`読み取り完了（${hhmm(last.at)}）`);
+    await upload(r);
+  } catch (e) {
+    status(e.message || String(e), true);
+  } finally {
+    busy = false; $('read').disabled = false;
+  }
+}
+
+$('read').addEventListener('click', readCar);
+$('auto').addEventListener('change', () => {
+  const on = $('auto').checked;
+  clearInterval(timer);
+  if (on) { readCar(); timer = setInterval(readCar, 60000); }
+  try { if (navigator.bluetooth && navigator.bluetooth.setScreenDimEnabled) navigator.bluetooth.setScreenDimEnabled(!on); } catch (e) { /* Bluefy 以外 */ }
+});
+$('copy').addEventListener('click', async () => {
+  if (!last) return;
+  const text = LeafDecode.summary(last.r, `${last.at.toLocaleDateString('ja-JP')} ${hhmm(last.at)}`);
+  try { await navigator.clipboard.writeText(text); status('コピーした。Muse に貼る'); }
+  catch (e) { status('コピーできなかった', true); }
+});
+</script>
+</body>
+</html>
