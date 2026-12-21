@@ -1,0 +1,228 @@
+{
+ "captured": "2026-12-21T15:17:34+0900",
+ "note": "ZE1 前期型・車 ON・停車中 P。ATH1 ATS1 ATCAF1 で表示した生の応答",
+ "responses": [
+  {
+   "tx": "79B",
+   "rx": "7BB",
+   "req": "2101",
+   "lines": [
+    "7BB 10 35 61 01 FF FF FE 8A",
+    "7BB 21 02 AF FF FF FE 4E FF",
+    "7BB 22 FF FB 9C 19 0C 25 9C",
+    "7BB 23 86 10 33 06 03 98 00",
+    "7BB 24 01 70 00 1C 6A 00 04",
+    "7BB 25 22 5E 00 0E BD E5 80",
+    "7BB 26 00 05 FF FF FE 4E FF",
+    "7BB 27 FF FE C1 01 AE FF FF"
+   ]
+  },
+  {
+   "tx": "79B",
+   "rx": "7BB",
+   "req": "2161",
+   "lines": [
+    "7BB 11 4B 61 61 1C 6A 20 B1",
+    "7BB 21 E2 00 71 AA C9 FF FF",
+    "7BB 22 01 00 0E BD E5 00 0D",
+    "7BB 23 BE AA 0A 1D 0A ED 0B",
+    "7BB 24 76 0C 13 0C 46 0C 73",
+    "7BB 25 0C BD 0C F7 0D 26 0D",
+    "7BB 26 3A 0D 4B 0D 5C 0D 64",
+    "7BB 27 0D 69 0D 72 0D 78 0D",
+    "7BB 28 82 0D 89 0D 8F 0D 95",
+    "7BB 29 0D 9A 0D 9F 0D A7 0D",
+    "7BB 2A AA 0D AE 0D B0 0D B1",
+    "7BB 2B 0D B8 0D C1 0D D2 0D",
+    "7BB 2C E3 0D F2 0D FF 0E 05",
+    "7BB 2D 0E 08 0E 10 0E 1E 0E",
+    "7BB 2E 30 0E 39 0E 3D 0E 49",
+    "7BB 2F 0E 5C 0E 6F 0E 7C 0E",
+    "7BB 20 8B 0E A2 0E B3 0E BC",
+    "7BB 21 0E E3 0F 03 0F 32 0F",
+    "7BB 22 7D 0F D3 10 2C 10 44",
+    "7BB 23 10 49 10 50 10 55 10",
+    "7BB 24 59 10 5E 10 66 10 73",
+    "7BB 25 10 7D 24 3F 10 90 9D",
+    "7BB 26 43 10 45 D1 76 FC 72",
+    "7BB 27 0B 0C 15 0F 11 27 04",
+    "7BB 28 00 04 22 5E 09 FC AD",
+    "7BB 29 43 0B 16 79 E5 06 AF",
+    "7BB 2A 53 02 00 D2 71 B7 00",
+    "7BB 2B B6 B5 A2 00 6E B2 81",
+    "7BB 2C 00 1F 02 B2 FC 71 00",
+    "7BB 2D 83 1B B3 1D 47 20 41",
+    "7BB 2E 19 9B 1E AE 21 51 18",
+    "7BB 2F 6B 1F 56 1E CB 1D 90",
+    "7BB 20 1E E9 1E E9 1E F5 1E",
+    "7BB 21 F5 1C 28 1C 28 1C 0E",
+    "7BB 22 1C 0E 19 8F 19 8F FC",
+    "7BB 23 2D 00 00 FA 85 00 00",
+    "7BB 24 FC 18 FA 72 FF 4F 00",
+    "7BB 25 00 FA 81 FA E7 FD 8B",
+    "7BB 26 FD 8B FD 67 FD 67 00",
+    "7BB 27 EC 00 EC 00 D7 00 D7",
+    "7BB 28 01 D2 01 D2 01 0E 00",
+    "7BB 29 00 00 90 00 00 01 36",
+    "7BB 2A 00 B0 01 4F 00 00 00",
+    "7BB 2B DB 00 F7 01 61 01 61",
+    "7BB 2C 01 A0 01 A0 01 04 01",
+    "7BB 2D 04 00 F7 00 F7 00 F0",
+    "7BB 2E 00 F0 00 00 1E 7B FC",
+    "7BB 2F 71 FB F4 FF FF FF FF"
+   ]
+  },
+  {
+   "tx": "79B",
+   "rx": "7BB",
+   "req": "2104",
+   "lines": [
+    "7BB 10 1F 61 04 02 A0 04 02",
+    "7BB 21 94 06 FF FF FF 02 9C",
+    "7BB 22 05 04 00 FF FF FF FF",
+    "7BB 23 FF FF FF FF FF FF FF",
+    "7BB 24 FF FF FF FF FF FF FF"
+   ]
+  },
+  {
+   "tx": "79B",
+   "rx": "7BB",
+   "req": "2102",
+   "lines": [
+    "7BB 10 C6 61 02 0D F5 0D F0",
+    "7BB 21 0D F9 0D F7 0D FA 0D",
+    "7BB 22 F7 0D FA 0D F4 0D F6",
+    "7BB 23 0D F5 0D F5 0D F2 0D",
+    "7BB 24 F6 0D F2 0D F8 0D F1",
+    "7BB 25 0D F9 0D F5 0D F8 0D",
+    "7BB 26 F2 0D F6 0D F3 0D F6",
+    "7BB 27 0D F4 0D FA 0D F4 0D",
+    "7BB 28 F5 0D ED 0D F8 0D F1",
+    "7BB 29 0D F9 0D F4 0D FA 0D",
+    "7BB 2A F7 0D F9 0D F5 0D F8",
+    "7BB 2B 0D F8 0D F6 0D F3 0D",
+    "7BB 2C FA 0D F7 0D F9 0D F3",
+    "7BB 2D 0D F7 0D F3 0D FB 0D",
+    "7BB 2E F6 0D FC 0D F9 0E 00",
+    "7BB 2F 0D F7 0D FC 0D F7 0D",
+    "7BB 20 F9 0D F4 0D FC 0D F6",
+    "7BB 21 0D FC 0D F6 0D FA 0D",
+    "7BB 22 F2 0D FB 0D F0 0D FD",
+    "7BB 23 0D F2 0D FE 0D F0 0D",
+    "7BB 24 FD 0D F4 0D FD 0D F4",
+    "7BB 25 0D FA 0D F0 0D FF 0D",
+    "7BB 26 F1 0D FF 0D F1 0D FC",
+    "7BB 27 0D F2 0D FF 0D F4 0D",
+    "7BB 28 FD 0D F3 0D FA 0D F0",
+    "7BB 29 0D FC 0D F4 0D FD 0D",
+    "7BB 2A F6 0D FC 0D F5 0D FA",
+    "7BB 2B 0D F4 0D FC 0D F5 86",
+    "7BB 2C 0F 86 60 FF FF FF FF"
+   ]
+  },
+  {
+   "tx": "797",
+   "rx": "79A",
+   "req": "221156",
+   "lines": [
+    "79A 04 62 11 56 01"
+   ]
+  },
+  {
+   "tx": "797",
+   "rx": "79A",
+   "req": "22121A",
+   "lines": [
+    "79A 05 62 12 1A 00 00"
+   ]
+  },
+  {
+   "tx": "797",
+   "rx": "79A",
+   "req": "221103",
+   "lines": [
+    "79A 04 62 11 03 A3"
+   ]
+  },
+  {
+   "tx": "797",
+   "rx": "79A",
+   "req": "221183",
+   "lines": [
+    "79A 05 62 11 83 FF 21"
+   ]
+  },
+  {
+   "tx": "797",
+   "rx": "79A",
+   "req": "221203",
+   "lines": [
+    "79A 05 62 12 03 00 3C"
+   ]
+  },
+  {
+   "tx": "797",
+   "rx": "79A",
+   "req": "221205",
+   "lines": [
+    "79A 05 62 12 05 01 A5"
+   ]
+  },
+  {
+   "tx": "743",
+   "rx": "763",
+   "req": "220E01",
+   "lines": [
+    "763 06 62 0E 01 00 8C 3D"
+   ]
+  },
+  {
+   "tx": "743",
+   "rx": "763",
+   "req": "220E2E",
+   "lines": [
+    "763 05 62 0E 2E 00 00"
+   ]
+  },
+  {
+   "tx": "743",
+   "rx": "763",
+   "req": "220E25",
+   "lines": [
+    "763 04 62 0E 25 00"
+   ]
+  },
+  {
+   "tx": "743",
+   "rx": "763",
+   "req": "220E26",
+   "lines": [
+    "763 04 62 0E 26 00"
+   ]
+  },
+  {
+   "tx": "743",
+   "rx": "763",
+   "req": "220E27",
+   "lines": [
+    "763 04 62 0E 27 00"
+   ]
+  },
+  {
+   "tx": "743",
+   "rx": "763",
+   "req": "220E28",
+   "lines": [
+    "763 04 62 0E 28 00"
+   ]
+  },
+  {
+   "tx": "740",
+   "rx": "760",
+   "req": "221208",
+   "lines": [
+    "760 05 62 12 08 FF ED"
+   ]
+  }
+ ]
+}

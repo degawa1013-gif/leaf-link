@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>リーフ ⇄ Muse の始め方</title>
+<style>
+  :root {
+    --bg: #f4f5f2; --card: #ffffff; --ink: #1c1f1a; --sub: #5d6459; --line: #dfe3da;
+    --accent: #2f7d4f; --accent-ink: #ffffff; --warn: #b3541e; --warn-bg: #fbeee6;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #121411; --card: #1b1e1a; --ink: #e9ece5; --sub: #a3aa9e; --line: #2c312a;
+      --accent: #5cc184; --accent-ink: #0d1f14; --warn: #f0a070; --warn-bg: #2a1d15;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 17px/1.7 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  main {
+    max-width: 36rem; margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 1.2rem) 1rem calc(env(safe-area-inset-bottom, 0px) + 3rem);
+  }
+  h1 { font-size: 1.45rem; line-height: 1.35; margin: 0 0 0.6rem; }
+  h2 { font-size: 1.2rem; margin: 2.4rem 0 0.3rem; padding-top: 1rem; border-top: 2px solid var(--line); }
+  h2 small { font-size: 0.85rem; font-weight: 600; color: var(--sub); margin-left: 0.4rem; }
+  h3 { font-size: 1.02rem; margin: 1.6rem 0 0.4rem; }
+  p { margin: 0.5rem 0; }
+  .lead { color: var(--sub); }
+  a { color: var(--accent); }
+  .btn {
+    display: block; text-align: center; text-decoration: none; font: inherit; font-weight: 700; width: 100%;
+    background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 0.8rem; padding: 0.85rem 1rem; margin: 0.6rem 0;
+  }
+  .btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+  ol.steps { list-style: none; padding: 0; margin: 0.6rem 0; counter-reset: step; }
+  ol.steps > li {
+    counter-increment: step; position: relative; background: var(--card); border: 1px solid var(--line);
+    border-radius: 0.9rem; padding: 0.75rem 0.9rem 0.8rem 3.1rem; margin: 0.6rem 0;
+  }
+  ol.steps > li::before {
+    content: counter(step); position: absolute; left: 0.8rem; top: 0.8rem; width: 1.75rem; height: 1.75rem; border-radius: 50%;
+    display: grid; place-items: center; font-size: 0.9rem; font-weight: 700; background: var(--accent); color: var(--accent-ink);
+  }
+  .ok { border-left: 4px solid var(--accent); padding: 0.4rem 0.8rem; margin: 0.8rem 0; background: var(--card); border-radius: 0 0.6rem 0.6rem 0; }
+  .ok::before { content: "できたかの確かめ方　"; font-weight: 700; color: var(--accent); }
+  .warn { background: var(--warn-bg); border-radius: 0.7rem; padding: 0.6rem 0.8rem; margin: 0.6rem 0; }
+  .warn b { color: var(--warn); }
+  .note { color: var(--sub); font-size: 0.92rem; }
+  ul { padding-left: 1.2rem; }
+  li { margin: 0.25rem 0; }
+  code { font-size: 0.88em; word-break: break-all; }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 0.8rem; padding: 0.6rem 0.9rem; margin: 0.6rem 0; }
+  summary { font-weight: 700; cursor: pointer; }
+  textarea { width: 100%; height: 8rem; font: 0.75rem/1.4 ui-monospace, Menlo, monospace; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.5rem; }
+  .time { display: inline-block; font-size: 0.8rem; font-weight: 700; color: var(--sub); border: 1px solid var(--line); border-radius: 1rem; padding: 0 0.6rem; margin-left: 0.3rem; }
+  #copied { font-weight: 700; color: var(--accent); min-height: 1.4em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>リーフ ⇄ Muse の始め方</h1>
+  <p class="lead">日産リーフ（2017 年 10 月からの 2 代目・ZE1）の電池の残量・出力・温度・止めた場所などを、乗っている間に iPhone が読んで、<b>自分の Google アカウント</b>に送る。Muse（Meta の AI）に「リーフの電池は？」「車はどこ？」と聞くと、その値で答える。</p>
+  <p>使うのは無料のものだけ（アダプタ代を除く）。全部で 30〜40 分。むずかしい操作はなく、<b>コピーして貼る・ボタンを押す</b>だけ。</p>
+
+  <h3>要るもの</h3>
+  <ul>
+    <li>iPhone</li>
+    <li>Google アカウント（Gmail）</li>
+    <li>OBD2 アダプタ（車の診断の差し込み口に挿す小さな機器）。<b>「Bluetooth 4.0／BLE／iOS 対応」で、技適マークのあるもの</b>。下の「アダプタの選び方」を見る</li>
+    <li>あると楽: パソコン（受け口を作るところだけ。iPhone だけでもできる）</li>
+  </ul>
+
+  <h2>1. 準備 <span class="time">10 分</span></h2>
+  <ol class="steps">
+    <li>App Store で無料アプリ「Bluefy」を入れる（Bluetooth を使えるブラウザ。広告・課金なし）。Safari では車を読めない。
+      <a class="btn" href="https://apps.apple.com/jp/app/bluefy-web-ble-browser/id1492822055">App Store で Bluefy を開く</a></li>
+    <li>アダプタを車の差し込み口に挿す。運転席の足元、ハンドルの下のあたりにある（台形の 16 ピンの口）。</li>
+    <li>iPhone の「設定」→「Bluetooth」では、アダプタと<b>ペアリングしない</b>（しなくてよい。すると逆につながらないことがある）。</li>
+  </ol>
+
+  <h2>2. 受け口を作る <span class="time">15 分</span></h2>
+  <p>値の置き場を、自分の Google アカウントの中に作る（Google Apps Script という無料の仕組み）。値は自分の Google の中だけに入り、作者には届かない。</p>
+  <p class="note">パソコンでするのが楽。iPhone だけでするときは Safari で開き、アドレス欄の左の「ぁあ」（または「…」）→「デスクトップ用 Web サイトを表示」にする。</p>
+  <ol class="steps">
+    <li>下のボタンで、受け口のプログラムをコピーする。
+      <button class="btn" id="copy-code" type="button" disabled>読み込み中…</button>
+      <p id="copied" aria-live="polite"></p>
+      <details id="code-box"><summary>コピーできないとき</summary>
+        <p class="note">下の枠を長押し →「すべてを選択」→「コピー」。または <a href="https://github.com/degawa1013-gif/leaf-link/blob/main/gas/Code.js">GitHub の Code.js</a> の右上のコピーのマーク。</p>
+        <textarea id="code" readonly></textarea></details></li>
+    <li>Apps Script を開く。Google にログインすると、新しいプロジェクトが開く。
+      <a class="btn" href="https://script.new" target="_blank" rel="noopener">Apps Script を開く（script.new）</a></li>
+    <li>はじめから入っている文字（<code>function myFunction() { … }</code>）を全部消して、コピーしたものを貼る。上の保存のマーク（「プロジェクトを保存」）を押す。</li>
+    <li>右上の「デプロイ」→「新しいデプロイ」→ 左上の歯車（「種類の選択」）→「ウェブアプリ」。</li>
+    <li>次のとおりにして「デプロイ」を押す。
+      <ul>
+        <li>「次のユーザーとして実行」:「自分」</li>
+        <li>「アクセスできるユーザー」:「全員」（<b>「Google アカウントを持つ全員」ではない</b>）</li>
+      </ul></li>
+    <li>「アクセスを承認」→ 自分のアカウントを選ぶ。
+      <div class="warn"><b>「このアプリは Google で確認されていません」と出る。</b>自分で作ったので Google の審査を受けていない、という意味。左下の小さな「詳細」→「（安全ではないページ）に移動」→「許可」（または「続行」）と進む。<b>青い「安全なページに戻る」は押さない</b>（押すと最初からやり直し）。</div></li>
+    <li>「ウェブアプリ」の URL（<code>https://script.google.com/macros/s/…/exec</code>）を押して開く。「デプロイ ID」のほうではない。</li>
+  </ol>
+  <p class="ok">「受け口ができた」という画面が出る。</p>
+  <ol class="steps" start="8" style="counter-reset: step 7">
+    <li>その画面の「Bluefy で開く」を押す（パソコンで見ているときは、画面のリンクを LINE やメールで自分の iPhone に送り、iPhone で開いて「Bluefy で開く」）。</li>
+    <li>同じ画面の「Muse に伝える文」を全部コピーして、Muse に送る（一度だけ）。</li>
+  </ol>
+  <p class="note">この画面には合言葉が入っている。人に見せたり、写真を送ったりしない。iPhone が初めて値を送ると、この画面は出なくなる。</p>
+
+  <h2>3. iPhone で読む <span class="time">5 分</span></h2>
+  <ol class="steps">
+    <li>車の電源を ON にする（READY でもよい）。</li>
+    <li>Bluefy で開いたページの「読み始める」を押す。一覧に出たアダプタ（OBDII・VEEPEAK・vLinker など）を選ぶ。位置情報を聞かれたら「許可」。
+      <p class="note">一覧に出ないときは「すべての機器から選ぶ」。「2」と出たら、もう一度押す。</p></li>
+  </ol>
+  <p class="ok">残量（%）や出力（kW）が出て、「停車中・〇〇:〇〇 に読んだ」と表示される。</p>
+
+  <h3>乗ったら自動で開くようにする</h3>
+  <p>ページの「はじめての設定」→「乗ったら自動で開くようにする」の「URL をコピー」を押してから:</p>
+  <ol class="steps">
+    <li>「ショートカット」App →「オートメーション」→ 右上の「＋」→「CarPlay」</li>
+    <li>「接続」だけにチェック →「すぐに実行」→「次へ」</li>
+    <li>「新規の空のオートメーション」→ 検索で「URLを開く」を選び、「URL」のところにコピーした URL を貼る →「完了」</li>
+  </ol>
+  <p class="note">iOS 27 では「ライブラリ」→「オートメーション」から作り、「実行前に確認」をオフにする。画面の名前は iOS の版で少し違うことがある。</p>
+  <div class="warn"><b>乗ったら、iPhone を 1 回見てロックを解除する。</b>ロック中は Bluefy を開けない。読んでいる間は Bluefy の画面を出したままにする（画面が消えると止まる。画面を 1 回タップすると消えにくくなる）。</div>
+
+  <h3>Muse に聞く</h3>
+  <p>「リーフの電池、あと何％？」「今日どれくらい走った？」「車どこに止めた？」など。初めてのときは Muse の画面の「Allow Muse to access …」を許可する。</p>
+  <p class="note">乗っていない間は値が更新されない。Muse は「最後に乗っていたときの値」として時刻つきで答える。</p>
+
+  <h2>困ったとき</h2>
+  <details><summary>「2」と出る・一覧が出ない</summary>
+    <ul>
+      <li>もう一度「読み始める」を押す（Bluefy を開いた直後は、Bluetooth の準備ができていないことがある）</li>
+      <li>一覧に出ないときは「すべての機器から選ぶ」</li>
+      <li>だめなら Bluefy を閉じて開き直す。iPhone の「設定」→「Bluefy」で Bluetooth がオンか確かめる</li>
+      <li>車の電源が ON か確かめる（OFF ではアダプタは見えても、車は答えない）</li>
+    </ul></details>
+  <details><summary>つながらない・すぐ切れる</summary>
+    <ul>
+      <li>アダプタには 1 台しかつなげない。LeafSpy・Car Scanner など、ほかのアプリやパソコンがつないでいないか</li>
+      <li>Bluefy のタブが増えていたら、古いタブを閉じる</li>
+      <li>ページ下の「記録（うまくいかないとき）」を開くと、どこで止まったかが書いてある</li>
+    </ul></details>
+  <details><summary>読んでいる間に画面が消える</summary>
+    <ul>
+      <li>画面を 1 回タップする</li>
+      <li>ページの「設定」→「読んでいる間に画面が消えてしまうときはオン」</li>
+      <li>それでも消えるときは、iPhone の「設定」→「画面表示と明るさ」→「自動ロック」を「なし」（低電力モード中は選べない）</li>
+    </ul></details>
+  <details><summary>「受け口に届かない」と出る</summary>
+    <p>Apps Script の「デプロイ」→「デプロイを管理」で、「アクセスできるユーザー」が「全員」か、URL の末尾が <code>/exec</code> かを確かめる。</p></details>
+  <details><summary>合言葉をなくした・作り直したい</summary>
+    <p>Apps Script の左の歯車（「プロジェクトの設定」）→「スクリプト プロパティ」で <code>keys</code> を削除し、受け口の URL をもう一度開く。新しい合言葉の画面が出るので、2 の 8・9 をやり直す。</p></details>
+  <details><summary>受け口を新しい版にする</summary>
+    <p>コードを貼り直して保存 →「デプロイ」→「デプロイを管理」→ 鉛筆のマーク →「バージョン」を「新バージョン」→「デプロイ」。URL・合言葉・記録はそのまま。<b>「新しいデプロイ」は押さない</b>（URL が変わる）。</p></details>
+
+  <h2>アダプタの選び方</h2>
+  <ul>
+    <li>使えるのは <b>Bluetooth 4.0 以上（BLE）</b>のもの。箱や説明に「iOS 対応」「iPhone 対応」とあるもの</li>
+    <li>使えない: Wi-Fi 型、Bluetooth 3.0（Android 用）、MFi 型（vLinker FS・OBDLink MX+ など）。同じ名前で BLE 版と 3.0 版が売られていることがある</li>
+    <li>避ける: 「mini」と書かれた千円前後のもの（リーフの読み取りに要る命令が無いことが多い）。KONNWEI（車に合わない個体の報告がある）</li>
+    <li><b>技適マーク</b>のあるものを選ぶ（ないものを日本で使うと電波法違反になるおそれ）</li>
+    <li>作者が自分の車で確かめたのは 1 台（名前「OBDII」の安価な BLE 型）だけ。ほかの機種は未確認。合わないアダプタだと、ページに「このアダプタは〜に対応していない」と出る</li>
+  </ul>
+
+  <h2>注意</h2>
+  <ul>
+    <li>車に送るのは<b>読み取りの要求だけ</b>。設定の書き換えや故障コードの消去はしない。ハンドル角は、シフトが P で止まっているときだけ読む</li>
+    <li><b>運転中は iPhone を操作しない・画面を見続けない</b>（道路交通法 第 71 条 第 5 号の 5）。操作は止まっているときに</li>
+    <li>アダプタは挿したままだと 12V バッテリーを少し使う（作者のものは部品の資料上 約 5〜6mA。実測ではない）。長く乗らないとき・点検や修理に出すときは抜く</li>
+    <li>後から付けた機器が原因の不具合は、メーカーの保証の対象にならないことがある。気になるときは販売店に確かめる</li>
+    <li>車が OFF になったら、ページは車への問い合わせをやめる（OFF の車に問い合わせ続けると、リレーの音がしたり 12V を使ったりするため）</li>
+    <li>日産・Apple・Meta・PNN Soft（Bluefy）とは関係のない、個人が作った道具。各社の名前は各社の商標</li>
+    <li>無料・無保証（MIT ライセンス）。使って起きたことについて、作者は法令で認められる範囲で責任を負わない</li>
+  </ul>
+  <p class="note">作り・仕組み: <a href="https://github.com/degawa1013-gif/leaf-link">github.com/degawa1013-gif/leaf-link</a>　／　<a href="./">ページを開く</a></p>
+</main>
+<script>
+  // 受け口のコードを先に読み込んでおき、ボタンを押したらすぐにコピーする（iPhone は、待ってからのコピーを断ることがある）
+  (function () {
+    var btn = document.getElementById('copy-code');
+    var box = document.getElementById('code');
+    var msg = document.getElementById('copied');
+    var code = '';
+    fetch('gas/Code.js', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error(r.status);
+      return r.text();
+    }).then(function (t) {
+      code = t;
+      box.value = t;
+      btn.disabled = false;
+      btn.textContent = '受け口のプログラムをコピー';
+    }).catch(function () {
+      btn.textContent = '読み込めなかった（下の「コピーできないとき」）';
+      document.getElementById('code-box').open = true;
+    });
+    btn.addEventListener('click', function () {
+      if (!code) return;
+      var done = function () { msg.textContent = 'コピーした（' + code.split('\n').length + ' 行）。次へ'; };
+      var fallback = function () {
+        box.focus();
+        box.select();
+        try { document.execCommand('copy') ? done() : (msg.textContent = '下の枠から手でコピーする'); } catch (e) { msg.textContent = '下の枠から手でコピーする'; }
+        document.getElementById('code-box').open = true;
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, fallback);
+      else fallback();
+    });
+  })();
+</script>
+</body>
+</html>
